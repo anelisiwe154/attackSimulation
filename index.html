@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phishing Simulation</title>
+  <style>
+    :root{
+      --page-bg:#ffffff;
+      --muted:#333;
+      --card-blue:#2196f3;
+      --danger:#b71c1c;
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--page-bg);color:var(--muted)}
+    .topbar{height:34px;
+      background:#dedede;
+      border-bottom:2px solid #999;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 14px;
+      font-size:13px
+    }
+    .title{font-weight:600}
+    .date{font-size:12px;color:#222}
+
+    /* layout for main login area */
+    .main{display:flex;
+      gap:24px;
+      align-items:flex-start;
+      padding:36px 40px;min-height:calc(100vh - 34px)
+    }
+    .logo-region{flex:1 1 60%;
+      display:flex;
+      align-items:flex-start;
+      justify-content:flex-start;
+      padding-left:8px
+    }
+    .logo-card{max-width:620px;
+      width:100%;
+      min-height:200px;
+      display:flex;
+      align-items:center
+    }
+    .logo-card img{max-width:420px;
+      height:auto;
+      filter:drop-shadow(0 8px 18px rgba(0,0,0,0.12))
+    }
+
+    .login-wrap{width:500px;
+      flex:0 0 500px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center
+    }
+    .login-card{width:100%;
+      background:#fff;
+      border:1px solid #cfcfcf;
+      border-radius:6px;
+      box-shadow:0 12px 30px rgba(0,0,0,0.08);
+      overflow:hidden
+    }
+    .card-header{background:linear-gradient(180deg,var(--card-blue),#1b86d6);
+      color:#fff;padding:12px 16px;
+      font-weight:700
+    }
+    .card-body{padding:18px 16px 22px}
+
+    .field-label{font-weight:700;
+      margin-top:8px;
+      margin-bottom:6px
+    }
+    .field-input{width:100%;
+      border:0;
+      border-bottom:1px solid #ddd;
+      padding:10px 6px;
+      font-size:14px;
+      outline:none
+    }
+    .small-note{font-size:12px;
+      color:#666;
+      margin-top:8px;
+      margin-bottom:8px
+    }
+    .buttons{display:flex;
+      gap:8px;
+      margin-top:12px
+    }
+    .buttons button{padding:8px 12px;
+      border-radius:4px;
+      border:1px solid #bbb;
+      background:#f5f5f5;
+      cursor:pointer
+    }
+    .card-footer{border-top:1px solid #eee;
+      padding:10px 12px;
+      font-size:12px;
+      color:#666
+    }
+
+    /* RESULT SCREEN (hidden initially) */
+    .result-screen{
+      position:fixed;
+      inset:0;display:flex;
+      align-items:center;
+      justify-content:center;
+      background:rgba(20,20,20,0.45);backdrop-filter: blur(2px);
+      opacity:0;pointer-events:none;transition:opacity .25s ease;
+    }
+    .result-screen.show{opacity:1;pointer-events:auto}
+    .result-card{width:min(720px,92%);
+      background:#fff;
+      border-radius:10px;
+      box-shadow:0 24px 60px rgba(0,0,0,0.25);
+      overflow:hidden
+    }
+    .result-head{background:linear-gradient(180deg,var(--danger),#8b1212);color:#fff;
+      padding:18px 20px;
+      font-weight:700;font-size:18px
+    }
+    .result-body{padding:18px 20px}
+    .result-body p{margin:0 0 8px 0}
+    .captured-box{background:#faf7f7;
+      border:1px solid #f0dede;
+      padding:12px;
+      border-radius:6px;
+      font-family:monospace;
+      white-space:pre-wrap
+    }
+    .result-actions{display:flex;
+      gap:8px;
+      margin-top:12px;
+      justify-content:flex-end
+    }
+    .btn{padding:8px 12px;
+      border-radius:6px;
+      border:0;
+      cursor:pointer
+    }
+    .btn-clear{background:#f5f5f5;
+      border:1px solid #ccc
+    }
+    .btn-download{background:#e8f0ff;
+      border:1px solid #bcd0ff
+    }
+    .btn-back{background:#fff4e0;
+      border:1px solid #ffd59b
+    }
+    .btn-danger{background:#ffefef;
+      border:1px solid #f3a2a2;
+      color:var(--danger)
+    }
+
+    /* small responsive */
+    @media (max-width:980px){
+      .main{flex-direction:column;
+        align-items:center;
+        padding:20px
+      }
+      .logo-region{order:1;
+        justify-content:center;
+        padding:0 0 12px 0
+      }
+      .login-wrap{order:2;
+        width:100%;
+        max-width:460px
+      }
+      .result-card{width:95%}
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar" role="banner">
+    <div class="title">CAPE PENINSULA UNIVERSITY OF TECHNOLOGY</div>
+    <div class="date" id="todayDate"></div>
+  </div>
+
+  <div class="main" role="main" id="mainContent">
+    <div class="logo-region" aria-hidden="true">
+      <div class="logo-card">
+        <img src="cputlogo.png" alt="University Logo" onerror="this.style.display='none'">
+      </div>
+    </div>
+
+    <aside class="login-wrap" aria-label="Login box">
+      <div class="login-card" role="form" aria-labelledby="loginTitle">
+        <div class="card-header" id="loginTitle">Registered Users: Login Credentials</div>
+        <div class="card-body">
+          <form id="loginForm" onsubmit="return toResultScreen(event)" autocomplete="off">
+            <div class="user-types">
+              <label><input type="radio" name="type" value="Student" checked> Student</label>
+              <label><input type="radio" name="type" value="Personnel"> Personnel</label>
+              <label><input type="radio" name="type" value="Other"> Other</label>
+              <label><input type="radio" name="type" value="Alumni"> Alumni</label>
+            </div>
+
+            <div class="field">
+              <div class="field-label">Student Number:</div>
+              <input class="field-input" type="text" name="username" required>
+            </div>
+
+            <div class="field">
+              <div class="field-label">Pin:</div>
+              <input class="field-input" type="password" name="password" required>
+            </div>
+
+            <div class="small-note">(5 numeric digits. Do not start with a 0.)</div>
+
+            <div class="buttons" role="group">
+              <button class="btn" type="submit">Login</button>
+              <button class="btn" type="button" onclick="alert('Demo: Forgot Pin')">Forgot Pin</button>
+              <button class="btn" type="button" onclick="alert('Demo: Change Pin')">Change Pin</button>
+              <button class="btn" type="button" onclick="alert('Demo: Request A Pin')">Request A Pin</button>
+            </div>
+
+            <div class="card-footer">
+              <button type="button" class="btn" onclick="alert('Demo: Forgot Student Number')">Forgot Student Number</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Result screen: appears after submit -->
+  <div id="resultScreen" class="result-screen" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="result-card" role="document">
+      <div class="result-head">Your account has been blocked. Contact the administrator immediately.</div>
+      <div class="result-body">
+        <p><strong>Captured (simulation only):</strong></p>
+        <div class="captured-box" id="capturedBox">Username: —\nPassword: —</div>
+
+        <div class="result-actions">
+          <button class="btn btn-clear" onclick="clearCaptured()">Clear</button>
+          <button class="btn btn-download" onclick="downloadCaptured()">Download (local)</button>
+          <button class="btn btn-back" onclick="backToLogin()">Back</button>
+          <button class="btn btn-danger" onclick="closeAndKeep()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // date display
+  (function(){
+    const d = new Date();
+    const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+    function nth(n){ if(n>3 && n<21) return 'th'; switch(n%10){ case 1: return 'st'; case 2: return 'nd'; case 3: return 'rd'; default: return 'th'; } }
+    const dayNum = d.getDate();
+    const daySuffix = nth(dayNum);
+    const formatted = d.toLocaleDateString(undefined, opts).replace(dayNum, dayNum + daySuffix);
+    document.getElementById('todayDate').textContent = formatted;
+  })();
+
+  // show the result screen with captured values
+  function toResultScreen(e){
+    e.preventDefault();
+    const form = document.getElementById('loginForm');
+    const username = form.username.value.trim();
+    const password = form.password.value;
+    const type = form.type ? form.type.value : Array.from(form.querySelectorAll('[name=type]')).find(r=>r.checked).value;
+
+    // Show popup first to match your flow
+    alert("Your account has been blocked. Contact the administrator immediately.");
+
+    // prepare captured text
+    const now = new Date().toLocaleString();
+    const capturedText = `Time: ${now}\nType: ${type}\nUsername: ${username}\nPassword: ${password}`;
+
+    // set into box
+    document.getElementById('capturedBox').textContent = capturedText;
+
+    // show result overlay
+    const rs = document.getElementById('resultScreen');
+    rs.classList.add('show');
+    rs.setAttribute('aria-hidden','false');
+
+    // clear password field (so input not left on screen)
+    form.password.value = '';
+
+    // update URL fragment so it's like a separate page (optional)
+    history.pushState({page:'result'}, '', '#result');
+    return false;
+  }
+
+  // Clear captured (on result screen)
+  function clearCaptured(){
+    document.getElementById('capturedBox').textContent = 'Username: —\nPassword: —';
+  }
+
+  // Download captured locally as text file
+  function downloadCaptured(){
+    const text = document.getElementById('capturedBox').textContent;
+    if(!text || text.indexOf('—') !== -1) return alert('No captured data to download.');
+    const blob = new Blob([text], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'captured_simulation.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // Go back to the login screen (hide result screen)
+  function backToLogin(){
+    document.getElementById('resultScreen').classList.remove('show');
+    document.getElementById('resultScreen').setAttribute('aria-hidden','true');
+    history.pushState({page:'login'}, '', location.pathname);
+    // focus username for convenience
+    setTimeout(()=>document.querySelector('#loginForm input[name="username"]').focus(), 120);
+  }
+
+  // Close overlay but keep captured visible in background (alternative)
+  function closeAndKeep(){
+    // simply hide overlay
+    document.getElementById('resultScreen').classList.remove('show');
+    document.getElementById('resultScreen').setAttribute('aria-hidden','true');
+    history.pushState({page:'login'}, '', location.pathname);
+  }
+
+  // handle back/forward navigation so overlay state matches URL fragment
+  window.addEventListener('popstate', (ev)=>{
+    if(location.hash === '#result') {
+      document.getElementById('resultScreen').classList.add('show');
+      document.getElementById('resultScreen').setAttribute('aria-hidden','false');
+    } else {
+      document.getElementById('resultScreen').classList.remove('show');
+      document.getElementById('resultScreen').setAttribute('aria-hidden','true');
+    }
+  });
+</script>
+</body>
+</html>
+
